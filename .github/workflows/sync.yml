@@ -13,7 +13,7 @@ on:
         required: false
         default: "30"
       source:
-        description: "Source to fetch: all, garmin, activities, climbs, fitness, bp, hevy or yazio (with many days it loads older data of that source only)"
+        description: "Source to fetch: all, garmin, activities, climbs, fitness, bp, lifestyle, hevy or yazio (with many days it loads older data of that source only)"
         required: false
         default: "all"
       fitness_dump:
@@ -28,6 +28,10 @@ on:
         description: "Optional, YYYY-MM-DD: attach the raw YAZIO responses of that day as a private artifact"
         required: false
         default: ""
+      push_test:
+        description: "Optional, yes: send a test push notification to every device that turned them on"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -39,9 +43,9 @@ concurrency:
 env:
   # Public repository with the selftopo code; set the repository variable to use a fork
   CODE_REPO: ${{ vars.SELFTOPO_CODE_REPO || vars.HEALTHSYNC_CODE_REPO || 'sh4rkfx/selftopo' }}
-  # Version of the code: v1 follows every 1.x release; set SELFTOPO_CODE_REF to main for the
-  # development state or to an exact tag such as v1.0.0 to stay on it
-  CODE_REF: ${{ vars.SELFTOPO_CODE_REF || 'v1' }}
+  # Version of the code: v2 follows every 2.x release; set SELFTOPO_CODE_REF to main for the
+  # development state or to an exact tag such as v2.0.0 to stay on it
+  CODE_REF: ${{ vars.SELFTOPO_CODE_REF || 'v2' }}
 
 jobs:
   sync:
@@ -128,6 +132,19 @@ jobs:
       - name: Analyze relationships
         if: ${{ !cancelled() }}
         run: python -m selftopo analyze
+
+      # Optional: the Today card as a push notification to the installed dashboard. Needs the secret
+      # VAPID_PRIVATE_KEY (python -m selftopo push-keys) and a device that turned notifications on.
+      # Never fails the run: a missed notification must not hide a good sync.
+      - name: Push notification
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_TEST: ${{ inputs.push_test }}
+        run: |
+          if [ -z "$VAPID_PRIVATE_KEY" ]; then echo "No secret VAPID_PRIVATE_KEY, no push notifications."; exit 0; fi
+          if [ "$PUSH_TEST" = "yes" ]; then python -m selftopo push --test; else python -m selftopo push; fi
 
       # Only to check the field mapping once. The artifact contains health data and expires after a day.
       - name: Dump raw Garmin data
