@@ -36,6 +36,9 @@ load older bouldering sessions without touching the other sources) and a date fo
 the Garmin or YAZIO responses of one day. The dump is attached to the run as a private artifact
 and expires after a day.
 
+Template versions and what changed: [CHANGELOG.md](CHANGELOG.md). Repositories created from the template do not
+update themselves; to take over a new version, copy `.github/workflows/sync.yml` from the template.
+
 ## Secrets
 
 Under *Settings → Secrets and variables → Actions → Repository secrets*:
